@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import PrimeVue from 'primevue/config'
 import Aura from '@primevue/themes/aura'
+import { useThemeStore } from '@/stores/theme'
 import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
 import Tooltip from 'primevue/tooltip'
@@ -22,6 +23,7 @@ app.use(pinia)
 app.use(router)
 
 // Load user preferences on app start
+useThemeStore().init()
 const preferencesStore = usePreferencesStore()
 preferencesStore.loadPreferences().then(() => {
   preferencesStore.applyFontFamily()

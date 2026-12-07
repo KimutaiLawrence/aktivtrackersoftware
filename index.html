@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        var dark = localStorage.getItem('aktiv:theme') === 'dark';
+        var r = document.documentElement;
+        if (dark) { r.classList.add('dark', 'dark-mode'); }
+        r.style.colorScheme = dark ? 'dark' : 'light';
+      })();
+    </script>
     <title>aktivtrackersoftware</title>
   </head>
   <body>

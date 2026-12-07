@@ -227,3 +227,78 @@
 .transition-smooth {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
+
+/* ------------------------------------------------------------------
+   Dark theme. Turned on only by the app toggle (html.dark, set by
+   stores/theme.js), never by the OS setting. PrimeVue components switch
+   through their own ".dark-mode" selector, added at the same time.
+   ------------------------------------------------------------------ */
+html.dark {
+  --foreground: #e5e7eb;
+  --foreground-muted: #9ca3af;
+  --background: #0b1220;
+  --background-muted: #111827;
+  --border: #273244;
+  --border-muted: #334155;
+  --card: #111827;
+  --card-foreground: #e5e7eb;
+  --input: #273244;
+  --ring-offset: #0b1220;
+  --accent: #1f2937;
+  --accent-foreground: #e5e7eb;
+  --muted: #111827;
+  --muted-foreground: #9ca3af;
+  --p-surface-0: #0b1220;
+  --p-surface-50: #111827;
+  --p-surface-100: #1f2937;
+  --p-surface-200: #273244;
+  --p-surface-300: #334155;
+  --p-surface-400: #64748b;
+  --p-surface-500: #94a3b8;
+  --p-surface-600: #cbd5e1;
+  color-scheme: dark;
+}
+html.dark body,
+html.dark #app { background-color: #0b1220; color: #e5e7eb; }
+
+/* Tailwind utilities used across pages without dark: variants */
+html.dark .bg-white,
+html.dark .bg-surface-0 { background-color: #111827 !important; }
+html.dark .bg-gray-50,
+html.dark .bg-surface-50,
+html.dark .bg-slate-50 { background-color: #0f172a !important; }
+html.dark .bg-gray-100,
+html.dark .bg-surface-100 { background-color: #1f2937 !important; }
+html.dark .hover\:bg-gray-50:hover,
+html.dark .hover\:bg-gray-100:hover,
+html.dark .hover\:bg-primary-100:hover { background-color: #1f2937 !important; }
+
+html.dark .text-gray-900,
+html.dark .text-gray-800,
+html.dark .text-foreground,
+html.dark .text-black { color: #f3f4f6 !important; }
+html.dark .text-gray-700 { color: #e5e7eb !important; }
+html.dark .text-gray-600 { color: #cbd5e1 !important; }
+html.dark .text-gray-500,
+html.dark .text-gray-400,
+html.dark .text-foreground-muted { color: #9ca3af !important; }
+
+html.dark .border-gray-50,
+html.dark .border-gray-100,
+html.dark .border-gray-200,
+html.dark .border-gray-300,
+html.dark .border-surface-200,
+html.dark .border-b,
+html.dark .border-r,
+html.dark .border { border-color: #273244 !important; }
+
+/* Soft status panels keep meaning, darker fill */
+html.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.12) !important; }
+html.dark .border-amber-200 { border-color: rgba(245, 158, 11, 0.35) !important; }
+html.dark .text-amber-800,
+html.dark .text-amber-900 { color: #fcd34d !important; }
+html.dark .bg-violet-100 { background-color: rgba(139, 92, 246, 0.2) !important; }
+html.dark .text-violet-800 { color: #c4b5fd !important; }
+
+html.dark .shadow-sm { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4) !important; }
+html.dark ::placeholder { color: #6b7280; }

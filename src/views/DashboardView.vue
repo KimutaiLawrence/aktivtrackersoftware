@@ -568,43 +568,42 @@ onMounted(() => {
 }
 
 /* Dark mode support */
-@media (prefers-color-scheme: dark) {
-  .dashboard-page {
+/* Dark theme: follows the app toggle, not the OS setting */
+:global(html.dark) .dashboard-page {
     background: #111827;
   }
-  
-  .page-title {
+
+:global(html.dark) .page-title {
     color: #f9fafb;
   }
-  
-  .page-description {
+
+:global(html.dark) .page-description {
     color: #9ca3af;
   }
-  
-  .stat-card,
-  .chart-card,
-  .recent-activity {
+
+:global(html.dark) .stat-card,
+:global(html.dark) .chart-card,
+:global(html.dark) .recent-activity {
     background: #1f2937;
     border: 1px solid #374151;
   }
-  
-  .stat-number {
+
+:global(html.dark) .stat-number {
     color: #f9fafb;
   }
-  
-  .stat-label {
+
+:global(html.dark) .stat-label {
     color: #9ca3af;
   }
-  
-  .chart-header h3,
-  .activity-header h3 {
+
+:global(html.dark) .chart-header h3,
+:global(html.dark) .activity-header h3 {
     color: #f9fafb;
   }
-  
-  .chart-header p {
+
+:global(html.dark) .chart-header p {
     color: #9ca3af;
   }
-}
 
 /* Responsive design */
 @media (max-width: 768px) {

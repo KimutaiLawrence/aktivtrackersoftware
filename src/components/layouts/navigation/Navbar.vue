@@ -10,6 +10,15 @@
     </div>
 
     <div class="flex items-center gap-3 h-full">
+      <button
+        type="button"
+        class="theme-toggle inline-flex items-center justify-center w-10 h-10 rounded-md border border-gray-200 hover:bg-gray-50 transition-colors"
+        :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+        v-tooltip.bottom="isDark ? 'Light mode' : 'Dark mode'"
+        @click="themeStore.toggle()"
+      >
+        <i :class="isDark ? 'pi pi-sun text-amber-400' : 'pi pi-moon text-gray-600'" class="text-base"></i>
+      </button>
       <NavbarUserDropdown>
         <template #trigger="{ toggle }">
           <button 
@@ -65,10 +74,13 @@ import NavbarUserDropdown from '@/components/layouts/navigation/NavbarUserDropdo
 import { storeToRefs } from 'pinia'
 import { ref, computed, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
+import { useThemeStore } from '@/stores/theme'
 
 const leftSidebarVisible = useLeftSidebarStore()
 const { isLeftSidebarVisible } = storeToRefs(leftSidebarVisible)
 const authStore = useAuthStore()
+const themeStore = useThemeStore()
+const { isDark } = storeToRefs(themeStore)
 const { user, isAdmin } = storeToRefs(authStore)
 
 const userFirstName = computed(() => user.value?.full_name?.split(' ')[0] || user.value?.username || 'User')

@@ -14,7 +14,7 @@
               <label class="text-sm font-medium text-foreground">Dark Mode</label>
               <p class="text-xs text-foreground-muted">Toggle dark mode theme</p>
             </div>
-            <InputSwitch v-model="settings.darkMode" />
+            <InputSwitch :modelValue="themeStore.isDark" @update:modelValue="themeStore.setDark" />
           </div>
           
           <div class="flex items-center justify-between">
@@ -65,6 +65,8 @@
 </template>
 
 <script setup>
+import { useThemeStore } from '@/stores/theme'
+const themeStore = useThemeStore()
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
@@ -76,7 +78,6 @@ const toast = useToast()
 const preferencesStore = usePreferencesStore()
 
 const settings = ref({
-  darkMode: false,
   emailNotifications: true
 })
 

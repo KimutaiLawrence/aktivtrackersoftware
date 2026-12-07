@@ -554,28 +554,27 @@ const handleGoogleSignup = async () => {
 }
 
 /* Dark mode support */
-@media (prefers-color-scheme: dark) {
-  .login-form {
+/* Dark theme: follows the app toggle, not the OS setting */
+:global(html.dark) .login-form {
     background-color: #1f2937;
   }
-  
-  .title {
+
+:global(html.dark) .title {
     color: #f9fafb;
   }
-  
-  .description {
+
+:global(html.dark) .description {
     color: #9ca3af;
   }
-  
-  .input_field {
+
+:global(html.dark) .input_field {
     background-color: #374151;
     border-color: #4b5563;
     color: #f9fafb;
   }
-  
-  .input_field:focus {
+
+:global(html.dark) .input_field:focus {
     border-color: #3b82f6;
     box-shadow: 0px 0px 0px 2px #3b82f6;
   }
-}
 </style>
