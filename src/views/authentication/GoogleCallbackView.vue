@@ -44,8 +44,8 @@ onMounted(async () => {
   if (accessToken && refreshToken) {
     try {
       // Store tokens directly in the store and localStorage
-      authStore.accessToken.value = accessToken
-      authStore.refreshToken.value = refreshToken
+      authStore.accessToken = accessToken
+      authStore.refreshToken = refreshToken
       localStorage.setItem('access_token', accessToken)
       localStorage.setItem('refresh_token', refreshToken)
       
