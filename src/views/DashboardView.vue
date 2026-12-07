@@ -295,7 +295,19 @@ const fetchDashboardData = async () => {
       jobs: response.data.job_applications?.total || 0,
       scholarships: response.data.scholarship_applications?.total || 0,
       activities: response.data.activities?.total || 0,
-      opportunities: 0 // Not in current API response
+      opportunities: response.data.opportunities?.total || 0
+    }
+
+    // Real monthly trend (jobs and scholarships added per month, last 12 months)
+    const monthly = response.data.monthly
+    if (monthly?.labels?.length) {
+      monthlyApplicationsChartData.value = {
+        labels: monthly.labels.map((m) => new Date(`${m}-01T00:00:00`).toLocaleDateString([], { month: 'short', year: '2-digit' })),
+        datasets: [
+          { label: 'Jobs', data: monthly.jobs, borderColor: '#3B82F6', backgroundColor: 'rgba(59, 130, 246, 0.1)', tension: 0.3, fill: true },
+          { label: 'Scholarships', data: monthly.scholarships, borderColor: '#10B981', backgroundColor: 'rgba(16, 185, 129, 0.1)', tension: 0.3, fill: true },
+        ],
+      }
     }
 
     // Update recent activity - we'll create this from the data
@@ -320,9 +332,9 @@ const fetchDashboardData = async () => {
             } else {
               // Fallback data if no status data
               applicationStatusChartData.value = {
-                labels: ['Applied', 'Screening', 'Interview'],
+                labels: [],
                 datasets: [{
-                  data: [45, 15, 15],
+                  data: [],
                   backgroundColor: ['#3B82F6', '#F59E0B', '#EF4444'],
                   borderWidth: 0
                 }]
@@ -347,17 +359,17 @@ const fetchDashboardData = async () => {
     } else {
       // Fallback data
       priorityDistributionChartData.value = {
-        labels: ['High', 'Medium'],
+        labels: [],
         datasets: [{
           label: 'Applications',
-          data: [45, 30],
+          data: [],
           backgroundColor: ['#EF4444', '#F59E0B']
         }]
       }
     }
 
     // Update activity chart data
-    if (response.data.activities?.by_type) {
+    if (Object.keys(response.data.activities?.by_type || {}).length) {
       activityTypeChartData.value = {
         labels: Object.keys(response.data.activities.by_type),
         datasets: [{
@@ -375,17 +387,15 @@ const fetchDashboardData = async () => {
     } else {
       // Fallback data
       activityTypeChartData.value = {
-        labels: ['Learning', 'Networking', 'Personal'],
+        labels: [],
         datasets: [{
-          data: [12, 6, 12],
+          data: [],
           backgroundColor: ['#3B82F6', '#10B981', '#F59E0B'],
           borderWidth: 0
         }]
       }
     }
 
-    console.log('Dashboard data loaded:', response.data)
-    console.log('Stats updated:', stats.value)
     console.log('Loading state:', loading.value)
     console.log('Application Status Chart Data:', applicationStatusChartData.value)
     console.log('Priority Chart Data:', priorityDistributionChartData.value)

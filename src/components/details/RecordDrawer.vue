@@ -11,7 +11,7 @@
       <div v-if="$slots.actions" class="flex flex-wrap gap-2 mb-5">
         <slot name="actions" :record="record" />
       </div>
-      <FieldGrid :record="record" :groups="groups" :hide="hide" />
+      <FieldGrid :record="record" :groups="groups" :hide="['title', 'document_name', ...hide]" />
     </template>
   </Drawer>
 </template>
