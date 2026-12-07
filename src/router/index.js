@@ -75,6 +75,16 @@ const router = createRouter({
           component: () => import('../views/scholarshipsManagement/ScholarshipsView.vue')
         },
         {
+          path: 'scholarships/:scholarshipId',
+          name: 'view-scholarship',
+          component: () => import('../views/scholarshipsManagement/ViewScholarship.vue')
+        },
+        {
+          path: 'scholarships/:scholarshipId/edit',
+          name: 'edit-scholarship',
+          redirect: (to) => ({ name: 'view-scholarship', params: to.params, query: { edit: '1' } })
+        },
+        {
           path: 'activities',
           name: 'activities',
           component: () => import('../views/activitiesManagement/ActivitiesView.vue')

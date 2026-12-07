@@ -26,6 +26,8 @@
         <Tab value="1">Details</Tab>
         <Tab value="2">Additional Info</Tab>
         <Tab value="3">Steps</Tab>
+        <Tab value="log">Application log</Tab>
+        <Tab value="all">All details</Tab>
       </TabList>
       <TabPanels>
         <TabPanel value="0">
@@ -162,6 +164,16 @@
             </ol>
           </div>
         </TabPanel>
+        <TabPanel value="log">
+          <div class="p-6">
+            <ApplicationLog v-model="job.application_log" :onSave="saveLog" />
+          </div>
+        </TabPanel>
+        <TabPanel value="all">
+          <div class="p-6">
+            <FieldGrid :record="job" :groups="ALL_GROUPS" />
+          </div>
+        </TabPanel>
       </TabPanels>
     </Tabs>
   </div>
@@ -177,6 +189,8 @@ import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
 import { Button, Tag, ConfirmDialog, Toast, Tabs, TabList, Tab, TabPanels, TabPanel } from 'primevue'
 import { jobsAPI } from '@/api/jobs'
+import FieldGrid from '@/components/details/FieldGrid.vue'
+import ApplicationLog from '@/components/details/ApplicationLog.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -185,7 +199,20 @@ const confirm = useConfirm()
 
 const job = ref(null)
 const loading = ref(false)
-const activeTab = ref('0')
+const activeTab = ref(route.query.tab || '0')
+
+const ALL_GROUPS = [
+  { title: 'Role', fields: ['job_title', 'company_name', 'location', 'job_type', 'work_mode', 'salary_range', 'job_url', 'job_description', 'requirements', 'skills_required'] },
+  { title: 'Status and dates', fields: ['status', 'priority', 'reply_status', 'applied_date', 'deadline', 'interview_date', 'interview_at', 'offer_date', 'next_action', 'next_action_date', 'last_contact_at', 'last_reply_at'] },
+  { title: 'How it was applied', fields: ['platform', 'application_method', 'source', 'match_score', 'keywords', 'cv_used_url', 'cover_letter', 'email_thread_url', 'interview_link', 'notes'] },
+  { title: 'Contacts', fields: ['recruiter_name', 'recruiter_profile_url', 'contact_person', 'contact_email', 'contact_phone'] },
+  { title: 'Record', fields: ['created_at', 'updated_at'] },
+]
+
+const saveLog = async (text) => {
+  const { data } = await jobsAPI.updateJobApplication(job.value.id, { application_log: text })
+  job.value = data
+}
 
 const fmtDateTime = (v) => (v ? new Date(v).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : null)
 const trackingItems = computed(() => {

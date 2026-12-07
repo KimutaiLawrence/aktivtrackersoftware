@@ -6,6 +6,10 @@
 
   <div class="relative overflow-x-auto shadow-sm sm:rounded-md">
     <DataTable 
+      rowHover
+      :rowClass="() => 'cursor-pointer'"
+      @row-click="onRowClick"
+      
       :value="jobs" 
       ref="dt" 
       removableSort 
@@ -371,6 +375,12 @@ import { jobsAPI } from '@/api/jobs'
 const toast = useToast()
 const confirm = useConfirm()
 const router = useRouter()
+
+// Open the record when a row is clicked, but not when using a checkbox, link or button in it
+const onRowClick = (event) => {
+  if (event.originalEvent?.target?.closest('button, a, input, label, .p-checkbox, .p-datatable-column-resizer')) return
+  router.push({ name: 'view-job', params: { jobId: event.data.id } })
+}
 const route = useRoute()
 
 const jobs = ref([])
