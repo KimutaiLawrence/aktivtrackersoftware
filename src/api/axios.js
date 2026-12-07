@@ -8,12 +8,37 @@ const api = axios.create({
   },
 })
 
+const pad = (n) => String(n).padStart(2, '0')
+
+// Make JSON bodies safe for the API: a date picked in a calendar arrives as a
+// Date at local midnight and must go as YYYY-MM-DD (a full ISO string shifts
+// the day in some timezones and fails date validation). Other Dates go as ISO.
+// Empty strings from cleared inputs become null so optional enums validate.
+export const normalizePayload = (value) => {
+  if (value instanceof Date) {
+    if (isNaN(value)) return null
+    const midnight = value.getHours() === 0 && value.getMinutes() === 0 && value.getSeconds() === 0
+    return midnight
+      ? `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`
+      : value.toISOString()
+  }
+  if (value === '') return null
+  if (Array.isArray(value)) return value.map(normalizePayload)
+  if (value && typeof value === 'object' && !(value instanceof FormData) && !(value instanceof Blob)) {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, normalizePayload(v)]))
+  }
+  return value
+}
+
 // Request interceptor
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('access_token')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
+    }
+    if (config.data && typeof config.data === 'object') {
+      config.data = normalizePayload(config.data)
     }
     return config
   },

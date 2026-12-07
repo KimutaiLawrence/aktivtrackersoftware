@@ -104,6 +104,33 @@
         <template #body="slotProps" v-else-if="col.type === 'date'">
           {{ formatDate(slotProps.data[col.field]) }}
         </template>
+        <template #body="slotProps" v-else-if="col.type === 'datetime'">
+          {{ slotProps.data[col.field] ? new Date(slotProps.data[col.field]).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '' }}
+        </template>
+        <template #body="slotProps" v-else-if="col.type === 'link'">
+          <a
+            v-if="slotProps.data[col.field]"
+            :href="slotProps.data[col.field]"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-primary-600 hover:underline inline-flex items-center gap-1"
+            @click.stop
+          ><i class="pi pi-external-link text-xs"></i> Open</a>
+        </template>
+        <template #body="slotProps" v-else-if="col.type === 'reply'">
+          <Tag
+            v-if="slotProps.data[col.field] && slotProps.data[col.field] !== 'none'"
+            :value="String(slotProps.data[col.field]).replace('_', ' ')"
+            :severity="{ replied: 'info', interview: 'success', offer: 'success', rejected: 'danger', awaiting: 'warn', no_response: 'secondary' }[slotProps.data[col.field]] || 'secondary'"
+          />
+          <span v-else class="text-gray-400">No reply</span>
+        </template>
+        <template #body="slotProps" v-else-if="col.type === 'score'">
+          <span
+            v-if="slotProps.data[col.field] != null"
+            :class="slotProps.data[col.field] >= 80 ? 'text-green-600 font-semibold' : slotProps.data[col.field] >= 60 ? 'text-amber-600' : 'text-gray-500'"
+          >{{ slotProps.data[col.field] }}%</span>
+        </template>
       </Column>
 
       <Column headerStyle="width: 8rem; text-align: center" bodyStyle="text-align: center; overflow: visible">
@@ -206,7 +233,19 @@ const tableColumns = ref([
   { field: 'field_of_study', header: 'Field of Study', sortable: true, filter: true },
   { field: 'status', header: 'Status', type: 'status', sortable: true, filter: true },
   { field: 'priority', header: 'Priority', sortable: true, filter: true },
-  { field: 'submission_deadline', header: 'Deadline', type: 'date', sortable: true }
+  { field: 'submission_deadline', header: 'Deadline', type: 'date', sortable: true },
+  { field: 'country', header: 'Country', sortable: true, filter: true },
+  { field: 'scholarship_name', header: 'Scholarship', sortable: true, filter: true },
+  { field: 'submitted_date', header: 'Submitted', type: 'date', sortable: true },
+  { field: 'program_url', header: 'Program Link', type: 'link', sortable: false, filter: false },
+  { field: 'application_portal_url', header: 'Portal', type: 'link', sortable: false, filter: false },
+  { field: 'platform', header: 'Source', sortable: true, filter: true },
+  { field: 'reply_status', header: 'Reply', type: 'reply', sortable: true },
+  { field: 'last_reply_at', header: 'Last Reply', type: 'datetime', sortable: true },
+  { field: 'interview_at', header: 'Interview', type: 'datetime', sortable: true },
+  { field: 'match_score', header: 'Match', type: 'score', sortable: true },
+  { field: 'next_action', header: 'Next Step', sortable: false },
+  { field: 'cv_used_url', header: 'CV Sent', type: 'link', sortable: false, filter: false },
 ])
 
 const selectedColumns = ref([])

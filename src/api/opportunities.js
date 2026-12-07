@@ -31,6 +31,11 @@ export const opportunitiesAPI = {
     return api.patch(`/api/v1/opportunities/${opportunityId}/toggle`)
   },
 
+  // Turn an opportunity into a job or scholarship application
+  convertOpportunity(opportunityId) {
+    return api.post(`/api/v1/opportunities/${opportunityId}/convert`)
+  },
+
   // Get opportunity stats
   getOpportunityStats() {
     return api.get('/api/v1/opportunities/stats/summary')

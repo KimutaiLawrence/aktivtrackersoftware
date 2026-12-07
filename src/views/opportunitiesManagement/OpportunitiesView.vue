@@ -104,6 +104,15 @@
         <template #body="slotProps" v-else-if="col.type === 'date'">
           {{ formatDate(slotProps.data[col.field]) }}
         </template>
+        <template #body="slotProps" v-else-if="col.type === 'score'">
+          <span
+            v-if="slotProps.data[col.field] != null"
+            :class="slotProps.data[col.field] >= 80 ? 'text-green-600 font-semibold' : slotProps.data[col.field] >= 60 ? 'text-amber-600' : 'text-gray-500'"
+          >{{ slotProps.data[col.field] }}%</span>
+        </template>
+        <template #body="slotProps" v-else-if="col.type === 'bool'">
+          {{ slotProps.data[col.field] ? 'Yes' : '' }}
+        </template>
       </Column>
 
       <Column headerStyle="width: 8rem; text-align: center" bodyStyle="text-align: center; overflow: visible">
@@ -112,18 +121,30 @@
           <div class="flex gap-2 justify-center items-center">
             <Button 
               type="button" 
-              icon="pi pi-eye" 
-              @click="router.push({ name: 'view-opportunity', params: { opportunityId: slotProps.data.id } })" 
+              icon="pi pi-external-link" 
+              :disabled="!(slotProps.data.application_url || slotProps.data.url)"
+              @click="openLink(slotProps.data)" 
               severity="secondary" 
               variant="text" 
               size="small"
-              v-tooltip.top="'View'"
+              v-tooltip.top="'Open link'"
+              class="text-primary-500 hover:bg-primary-100"
+            />
+            <Button 
+              type="button" 
+              icon="pi pi-bookmark" 
+              :disabled="!!slotProps.data.converted_to_id"
+              @click="trackOpportunity(slotProps.data)" 
+              severity="secondary" 
+              variant="text" 
+              size="small"
+              v-tooltip.top="slotProps.data.converted_to_id ? 'Already tracked' : 'Track as application'"
               class="text-primary-500 hover:bg-primary-100"
             />
             <Button 
               type="button" 
               icon="pi pi-pencil" 
-              @click="router.push({ name: 'edit-opportunity', params: { opportunityId: slotProps.data.id } })" 
+              @click="editOpportunity(slotProps.data)" 
               severity="secondary" 
               variant="text" 
               size="small"
@@ -221,7 +242,21 @@ const formFields = ref([
       { name: 'Grant', value: 'grant' }
     ]
   },
+  { key: 'url', label: 'Link', type: 'text', required: false },
   { key: 'location', label: 'Location', type: 'text', required: false },
+  {
+    key: 'platform',
+    label: 'Found on',
+    type: 'dropdown',
+    required: false,
+    options: [
+      { name: 'LinkedIn', value: 'linkedin' },
+      { name: 'X', value: 'x' },
+      { name: 'Website', value: 'web' },
+      { name: 'Email', value: 'email' },
+      { name: 'Referral', value: 'referral' }
+    ]
+  },
   { key: 'deadline', label: 'Deadline', type: 'date', required: false },
   { key: 'description', label: 'Description', type: 'textarea', required: false }
 ])
@@ -236,7 +271,11 @@ const tableColumns = ref([
   { field: 'opportunity_type', header: 'Type', sortable: true, filter: true },
   { field: 'location', header: 'Location', sortable: true, filter: true },
   { field: 'deadline', header: 'Deadline', type: 'date', sortable: true },
-  { field: 'is_active', header: 'Status', type: 'status', sortable: true, filter: true }
+  { field: 'is_active', header: 'Status', type: 'status', sortable: true, filter: true },
+  { field: 'platform', header: 'Source', sortable: true, filter: true },
+  { field: 'is_remote', header: 'Remote', type: 'bool', sortable: true },
+  { field: 'match_score', header: 'Match', type: 'score', sortable: true },
+  { field: 'pipeline_status', header: 'Pipeline', sortable: true, filter: true }
 ])
 
 const selectedColumns = ref([])
@@ -312,18 +351,64 @@ const saveOpportunity = async () => {
     return
   }
 
+  // Send dates as YYYY-MM-DD; a Date object would serialise with a time and timezone
+  const payload = { ...opportunity.value }
+  if (payload.deadline instanceof Date) {
+    const d = payload.deadline
+    payload.deadline = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+  for (const key of Object.keys(payload)) {
+    if (payload[key] === '') payload[key] = null
+  }
+
   try {
     if (editingItem.value) {
-      await opportunitiesAPI.updateOpportunity(editingItem.value.id, opportunity.value)
+      await opportunitiesAPI.updateOpportunity(editingItem.value.id, payload)
       toast.add({ severity: 'success', summary: 'Success', detail: 'Opportunity updated', life: 3000 })
     } else {
-      await opportunitiesAPI.createOpportunity(opportunity.value)
+      await opportunitiesAPI.createOpportunity(payload)
       toast.add({ severity: 'success', summary: 'Success', detail: 'Opportunity created', life: 3000 })
     }
     hideDialog()
     await fetchOpportunities({ page: 1, limit: rows.value })
   } catch (error) {
     toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to save opportunity', life: 5000 })
+  }
+}
+
+const openLink = (item) => {
+  const link = item.application_url || item.url
+  if (link) window.open(link, '_blank', 'noopener')
+}
+
+const editOpportunity = (item) => {
+  editingItem.value = item
+  opportunity.value = {
+    title: item.title,
+    organization: item.organization,
+    opportunity_type: item.opportunity_type,
+    url: item.url,
+    location: item.location,
+    platform: item.platform,
+    deadline: item.deadline ? new Date(item.deadline + 'T00:00:00') : null,
+    is_active: item.is_active,
+    description: item.description
+  }
+  showAddDialog.value = true
+}
+
+const trackOpportunity = async (item) => {
+  try {
+    const { data } = await opportunitiesAPI.convertOpportunity(item.id)
+    toast.add({
+      severity: 'success',
+      summary: 'Tracked',
+      detail: data.type === 'scholarship' ? 'Added to Scholarships' : 'Added to Job Applications',
+      life: 3000
+    })
+    await fetchOpportunities({ page: 1, limit: rows.value })
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Error', detail: error.response?.data?.detail || 'Could not track this opportunity', life: 5000 })
   }
 }
 
