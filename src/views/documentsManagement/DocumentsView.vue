@@ -6,6 +6,10 @@
 
   <div class="relative overflow-x-auto shadow-sm sm:rounded-md">
     <DataTable 
+      rowHover
+      :rowClass="() => 'cursor-pointer'"
+      @row-click="onRowClick"
+      
       :value="documents" 
       ref="dt" 
       removableSort 
@@ -165,6 +169,12 @@
     </template>
   </Dialog>
 
+  <RecordDrawer v-model:visible="detailVisible" :record="detailRecord" :title="detailRecord?.title || detailRecord?.document_name || 'Document'" :subtitle="detailRecord?.document_type || ''" :groups="DETAIL_GROUPS" :hide="['file_url', 'cloudinary_public_id']">
+    <template #actions="{ record }">
+        <Button label="Open document" icon="pi pi-file" size="small" @click="openDocument(record)" />
+    </template>
+  </RecordDrawer>
+
   <ConfirmDialog></ConfirmDialog>
   <Toast />
 </template>
@@ -178,12 +188,27 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import { MultiSelect, Button, IconField, InputIcon, InputText, Dialog, Dropdown, ConfirmDialog, Toast } from 'primevue'
 import Tooltip from 'primevue/tooltip'
+import RecordDrawer from '@/components/details/RecordDrawer.vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { documentsAPI } from '@/api/documents'
 
 const toast = useToast()
 const confirm = useConfirm()
 const router = useRouter()
+
+// Row click opens a side panel with every field (ignores clicks on buttons, links and checkboxes)
+const detailVisible = ref(false)
+const detailRecord = ref(null)
+const DETAIL_GROUPS = [
+  { title: 'Document', fields: ['document_type', 'application_type', 'mime_type', 'file_size', 'tags', 'is_verified', 'description'] },
+  { title: 'Linked to', fields: ['job_application_id', 'scholarship_application_id'] },
+  { title: 'Record', fields: ['created_at', 'updated_at'] },
+]
+const onRowClick = (event) => {
+  if (event.originalEvent?.target?.closest('button, a, input, label, .p-checkbox')) return
+  detailRecord.value = event.data
+  detailVisible.value = true
+}
 const route = useRoute()
 
 const documents = ref([])

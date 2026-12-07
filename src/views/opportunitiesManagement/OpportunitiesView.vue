@@ -6,6 +6,10 @@
 
   <div class="relative overflow-x-auto shadow-sm sm:rounded-md">
     <DataTable 
+      rowHover
+      :rowClass="() => 'cursor-pointer'"
+      @row-click="onRowClick"
+      
       :value="opportunities" 
       ref="dt" 
       removableSort 
@@ -182,6 +186,14 @@
     </template>
   </Dialog>
 
+  <RecordDrawer v-model:visible="detailVisible" :record="detailRecord" :title="detailRecord?.title || 'Opportunity'" :subtitle="[detailRecord?.organization, detailRecord?.location].filter(Boolean).join(' · ')" :groups="DETAIL_GROUPS" :hide="['file_url', 'cloudinary_public_id']">
+    <template #actions="{ record }">
+        <Button label="Open posting" icon="pi pi-external-link" size="small" @click="openLink(record)" />
+        <Button label="Track" icon="pi pi-plus-circle" size="small" severity="secondary" @click="trackOpportunity(record); detailVisible = false" />
+        <Button label="Edit" icon="pi pi-pencil" size="small" severity="secondary" @click="editOpportunity(record); detailVisible = false" />
+    </template>
+  </RecordDrawer>
+
   <ConfirmDialog></ConfirmDialog>
   <Toast />
 </template>
@@ -195,12 +207,28 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import { MultiSelect, Button, IconField, InputIcon, InputText, Tag, Dialog, Dropdown, Calendar, Textarea, ConfirmDialog, Toast } from 'primevue'
 import Tooltip from 'primevue/tooltip'
+import RecordDrawer from '@/components/details/RecordDrawer.vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { opportunitiesAPI } from '@/api/opportunities'
 
 const toast = useToast()
 const confirm = useConfirm()
 const router = useRouter()
+
+// Row click opens a side panel with every field (ignores clicks on buttons, links and checkboxes)
+const detailVisible = ref(false)
+const detailRecord = ref(null)
+const DETAIL_GROUPS = [
+  { title: 'Overview', fields: ['opportunity_type', 'pipeline_status', 'match_score', 'match_reason', 'organization', 'location', 'country', 'is_remote', 'deadline', 'posted_date', 'platform', 'source'] },
+  { title: 'Links', fields: ['url', 'application_url', 'source_url', 'company_website'] },
+  { title: 'Details', fields: ['description', 'requirements', 'salary_range', 'degree_level', 'field_of_study', 'funding_type', 'funding_amount', 'tags', 'notes'] },
+  { title: 'Record', fields: ['created_at', 'updated_at'] },
+]
+const onRowClick = (event) => {
+  if (event.originalEvent?.target?.closest('button, a, input, label, .p-checkbox')) return
+  detailRecord.value = event.data
+  detailVisible.value = true
+}
 const route = useRoute()
 
 const opportunities = ref([])

@@ -6,6 +6,10 @@
 
   <div class="relative overflow-x-auto shadow-sm sm:rounded-md">
     <DataTable 
+      rowHover
+      :rowClass="() => 'cursor-pointer'"
+      @row-click="onRowClick"
+      
       :value="activities" 
       ref="dt" 
       removableSort 
@@ -161,6 +165,12 @@
     </template>
   </Dialog>
 
+  <RecordDrawer v-model:visible="detailVisible" :record="detailRecord" :title="detailRecord?.title || 'Activity'" :subtitle="[detailRecord?.organization, detailRecord?.activity_type].filter(Boolean).join(' · ')" :groups="DETAIL_GROUPS" :hide="['file_url', 'cloudinary_public_id']">
+    <template #actions="{ record }">
+        <Button label="Edit" icon="pi pi-pencil" size="small" @click="editActivity(record); detailVisible = false" />
+    </template>
+  </RecordDrawer>
+
   <ConfirmDialog></ConfirmDialog>
   <Toast />
 </template>
@@ -174,12 +184,27 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import { MultiSelect, Button, IconField, InputIcon, InputText, Tag, Dialog, Dropdown, Calendar, Textarea, ConfirmDialog, Toast } from 'primevue'
 import Tooltip from 'primevue/tooltip'
+import RecordDrawer from '@/components/details/RecordDrawer.vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { activitiesAPI } from '@/api/activities'
 
 const toast = useToast()
 const confirm = useConfirm()
 const router = useRouter()
+
+// Row click opens a side panel with every field (ignores clicks on buttons, links and checkboxes)
+const detailVisible = ref(false)
+const detailRecord = ref(null)
+const DETAIL_GROUPS = [
+  { title: 'Overview', fields: ['activity_type', 'category', 'status', 'priority', 'organization', 'scheduled_date', 'due_date', 'completed_date', 'duration_minutes', 'location'] },
+  { title: 'Details', fields: ['description', 'notes', 'outcome', 'source', 'source_ref'] },
+  { title: 'Record', fields: ['created_at', 'updated_at'] },
+]
+const onRowClick = (event) => {
+  if (event.originalEvent?.target?.closest('button, a, input, label, .p-checkbox')) return
+  detailRecord.value = event.data
+  detailVisible.value = true
+}
 const route = useRoute()
 
 const activities = ref([])
@@ -370,6 +395,21 @@ const deleteActivity = async (activityItem) => {
       }
     }
   })
+}
+
+const editActivity = (item) => {
+  editingItem.value = item
+  activity.value = {
+    title: item.title,
+    activity_type: item.activity_type,
+    category: item.category,
+    status: item.status,
+    priority: item.priority,
+    scheduled_date: item.scheduled_date ? new Date(item.scheduled_date) : null,
+    due_date: item.due_date ? new Date(item.due_date) : null,
+    notes: item.notes || ''
+  }
+  showAddDialog.value = true
 }
 
 const hideDialog = () => {
