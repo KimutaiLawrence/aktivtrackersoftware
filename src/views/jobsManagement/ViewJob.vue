@@ -20,15 +20,15 @@
   </div>
 
   <div v-else-if="job" class="bg-white rounded-md shadow-sm">
-    <Tabs v-model:activeIndex="activeTab">
+    <Tabs v-model:value="activeTab">
       <TabList>
-        <Tab>Overview</Tab>
-        <Tab>Details</Tab>
-        <Tab>Additional Info</Tab>
-        <Tab>Steps</Tab>
+        <Tab value="0">Overview</Tab>
+        <Tab value="1">Details</Tab>
+        <Tab value="2">Additional Info</Tab>
+        <Tab value="3">Steps</Tab>
       </TabList>
       <TabPanels>
-        <TabPanel>
+        <TabPanel value="0">
           <div class="p-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
@@ -58,7 +58,7 @@
             </div>
           </div>
         </TabPanel>
-        <TabPanel>
+        <TabPanel value="1">
           <div class="p-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div v-if="job.applied_date">
@@ -77,6 +77,11 @@
                 <label class="text-sm font-medium text-foreground-muted">Offer Date</label>
                 <p class="text-sm text-foreground mt-1">{{ formatDate(job.offer_date) }}</p>
               </div>
+              <div v-for="item in trackingItems" :key="item.label">
+                <label class="text-sm font-medium text-foreground-muted">{{ item.label }}</label>
+                <a v-if="item.link" :href="item.value" target="_blank" rel="noopener" class="text-sm text-primary-500 hover:underline mt-1 block break-all">{{ item.value }}</a>
+                <p v-else class="text-sm text-foreground mt-1">{{ item.value }}</p>
+              </div>
               <div v-if="job.job_url" class="md:col-span-2">
                 <label class="text-sm font-medium text-foreground-muted">Job URL</label>
                 <a :href="job.job_url" target="_blank" class="text-sm text-primary-500 hover:underline mt-1 block">{{ job.job_url }}</a>
@@ -88,7 +93,7 @@
             </div>
           </div>
         </TabPanel>
-        <TabPanel>
+        <TabPanel value="2">
           <div class="p-6">
             <div v-if="job.notes" class="mb-6">
               <label class="text-sm font-medium text-foreground-muted">Notes</label>
@@ -137,7 +142,7 @@
             </div>
           </div>
         </TabPanel>
-        <TabPanel>
+        <TabPanel value="3">
           <div class="p-6">
             <div class="mb-6">
               <label class="text-sm font-medium text-foreground-muted">Where the job link came from</label>
@@ -166,7 +171,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
@@ -180,7 +185,30 @@ const confirm = useConfirm()
 
 const job = ref(null)
 const loading = ref(false)
-const activeTab = ref(0)
+const activeTab = ref('0')
+
+const fmtDateTime = (v) => (v ? new Date(v).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : null)
+const trackingItems = computed(() => {
+  const j = job.value || {}
+  const rows = [
+    ['Found on', j.platform],
+    ['Applied via', j.application_method],
+    ['Match score', j.match_score != null ? `${j.match_score}%` : null],
+    ['Reply', j.reply_status && j.reply_status !== 'none' ? j.reply_status.replace('_', ' ') : null],
+    ['Last contact', fmtDateTime(j.last_contact_at)],
+    ['Last reply', fmtDateTime(j.last_reply_at)],
+    ['Interview', fmtDateTime(j.interview_at)],
+    ['Interview link', j.interview_link, true],
+    ['Next step', j.next_action],
+    ['Next step date', j.next_action_date ? formatDate(j.next_action_date) : null],
+    ['Recruiter', j.recruiter_name],
+    ['Recruiter profile', j.recruiter_profile_url, true],
+    ['Email thread', j.email_thread_url, true],
+    ['CV sent', j.cv_used_url, j.cv_used_url?.startsWith('http')],
+    ['Keywords', j.keywords],
+  ]
+  return rows.filter(([, v]) => v).map(([label, value, link]) => ({ label, value, link: !!link }))
+})
 const timeline = ref({ source_url: null, events: [] })
 
 const fetchJob = async () => {

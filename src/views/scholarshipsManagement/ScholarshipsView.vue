@@ -44,8 +44,18 @@
             />
           </IconField>
 
-          <div class="flex gap-2">
+          <div class="flex gap-2 items-center">
+            <Button
+              :label="showAllColumns ? 'Show essentials' : 'Show all columns'"
+              :icon="showAllColumns ? 'pi pi-eye-slash' : 'pi pi-table'"
+              size="small"
+              severity="secondary"
+              variant="outlined"
+              class="!text-xs"
+              @click="toggleColumnMode"
+            />
             <MultiSelect 
+              v-if="showAllColumns" 
               :modelValue="selectedColumns" 
               :options="tableColumns" 
               optionLabel="header" 
@@ -92,6 +102,7 @@
         :field="col.field" 
         :header="col.header" 
         :key="col.field + '_' + index"
+        :style="['job_title', 'program_name', 'company_name', 'institution'].includes(col.field) ? 'min-width: 12rem' : (col.type === 'datetime' || col.field === 'next_action' ? 'min-width: 9rem' : '')"
         :sortable="col.sortable !== false"
         :filter="col.filter !== false"
       >
@@ -193,7 +204,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, watch, nextTick , onUnmounted } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
 import { useRoute, useRouter } from 'vue-router'
@@ -447,8 +458,38 @@ watch(() => filters.value.global?.value, (newVal) => {
   }
 }, { debounce: 300 })
 
+const ESSENTIAL_FIELDS = ['program_name', 'institution', 'status', 'reply_status', 'submission_deadline', 'program_url']
+const showAllColumns = ref(localStorage.getItem('scholarships:showAllColumns') === '1')
+
+const applyColumnMode = () => {
+  selectedColumns.value = showAllColumns.value
+    ? [...tableColumns.value]
+    : tableColumns.value.filter((c) => ESSENTIAL_FIELDS.includes(c.field))
+}
+
+const toggleColumnMode = () => {
+  showAllColumns.value = !showAllColumns.value
+  localStorage.setItem('scholarships:showAllColumns', showAllColumns.value ? '1' : '0')
+  applyColumnMode()
+}
+
+// Keep the list current: refetch when the tab regains focus and every 30s while visible
+let refreshTimer = null
+const refreshQuietly = () => {
+  if (document.visibilityState === 'visible' && !loading.value && !showAddDialog.value) {
+    fetchScholarships({ page: Math.floor(first.value / rows.value) + 1, limit: rows.value })
+  }
+}
+
 onMounted(() => {
-  selectedColumns.value = [...tableColumns.value]
+  applyColumnMode()
   fetchScholarships({ page: 1, limit: rows.value })
+  window.addEventListener('focus', refreshQuietly)
+  refreshTimer = setInterval(refreshQuietly, 30000)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('focus', refreshQuietly)
+  clearInterval(refreshTimer)
 })
 </script>

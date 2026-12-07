@@ -20,14 +20,14 @@
   </div>
 
   <div v-else-if="formData" class="bg-white rounded-md shadow-sm">
-    <Tabs v-model:activeIndex="activeTab">
+    <Tabs v-model:value="activeTab">
       <TabList>
-        <Tab>Basic Information</Tab>
-        <Tab>Status & Dates</Tab>
-        <Tab>Additional Details</Tab>
+        <Tab value="0">Basic Information</Tab>
+        <Tab value="1">Status & Dates</Tab>
+        <Tab value="2">Additional Details</Tab>
       </TabList>
       <TabPanels>
-        <TabPanel>
+        <TabPanel value="0">
           <div class="p-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="field">
@@ -78,7 +78,7 @@
             </div>
           </div>
         </TabPanel>
-        <TabPanel>
+        <TabPanel value="1">
           <div class="p-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
               <div class="field">
@@ -134,7 +134,7 @@
             </div>
           </div>
         </TabPanel>
-        <TabPanel>
+        <TabPanel value="2">
           <div class="p-6">
             <div class="field">
               <label for="notes" class="text-sm font-medium">
@@ -189,7 +189,7 @@ const toast = useToast()
 const formData = ref({})
 const loading = ref(false)
 const saving = ref(false)
-const activeTab = ref(0)
+const activeTab = ref('0')
 
 const fetchJob = async () => {
   try {

@@ -186,6 +186,31 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  // Keep the store in step with token changes made by the API client
+  if (typeof window !== 'undefined') {
+    window.addEventListener('auth:tokens', (e) => {
+      accessToken.value = e.detail?.access_token || localStorage.getItem('access_token')
+      refreshToken.value = e.detail?.refresh_token || localStorage.getItem('refresh_token')
+    })
+    window.addEventListener('auth:logout', () => {
+      accessToken.value = null
+      refreshToken.value = null
+      user.value = null
+    })
+  }
+
+  // Signed in on this device but the user object is missing: load it
+  async function ensureUser() {
+    if (user.value || !localStorage.getItem('access_token')) return !!user.value
+    accessToken.value = localStorage.getItem('access_token')
+    try {
+      await fetchCurrentUser()
+      return true
+    } catch {
+      return false
+    }
+  }
+
   // Initialize user from localStorage if available
   function initializeAuth() {
     const storedUser = localStorage.getItem('user')
@@ -222,6 +247,7 @@ export const useAuthStore = defineStore('auth', () => {
     changePassword,
     verifyEmail,
     initializeAuth,
+    ensureUser,
     handleLogout,
   }
 })
