@@ -569,39 +569,39 @@ onMounted(() => {
 
 /* Dark mode support */
 /* Dark theme: follows the app toggle, not the OS setting */
-:global(html.dark) .dashboard-page {
+html.dark .dashboard-page {
     background: #111827;
   }
 
-:global(html.dark) .page-title {
+html.dark .page-title {
     color: #f9fafb;
   }
 
-:global(html.dark) .page-description {
+html.dark .page-description {
     color: #9ca3af;
   }
 
-:global(html.dark) .stat-card,
-:global(html.dark) .chart-card,
-:global(html.dark) .recent-activity {
+html.dark .stat-card,
+html.dark .chart-card,
+html.dark .recent-activity {
     background: #1f2937;
     border: 1px solid #374151;
   }
 
-:global(html.dark) .stat-number {
+html.dark .stat-number {
     color: #f9fafb;
   }
 
-:global(html.dark) .stat-label {
+html.dark .stat-label {
     color: #9ca3af;
   }
 
-:global(html.dark) .chart-header h3,
-:global(html.dark) .activity-header h3 {
+html.dark .chart-header h3,
+html.dark .activity-header h3 {
     color: #f9fafb;
   }
 
-:global(html.dark) .chart-header p {
+html.dark .chart-header p {
     color: #9ca3af;
   }
 
