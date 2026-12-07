@@ -49,7 +49,26 @@
           </IconField>
 
           <div class="flex gap-2">
+            <Dropdown
+              v-model="dateRange"
+              :options="DATE_RANGES"
+              optionLabel="label"
+              optionValue="value"
+              size="small"
+              class="w-36 !text-xs"
+              @change="onDateRangeChange"
+            />
+            <Button
+              :label="showAllColumns ? 'Show essentials' : 'Show all columns'"
+              :icon="showAllColumns ? 'pi pi-eye-slash' : 'pi pi-table'"
+              size="small"
+              severity="secondary"
+              variant="outlined"
+              class="!text-xs"
+              @click="toggleColumnMode"
+            />
             <MultiSelect 
+              v-if="showAllColumns"
               :modelValue="selectedColumns" 
               :options="tableColumns" 
               optionLabel="header" 
@@ -107,6 +126,12 @@
         </template>
         <template #body="slotProps" v-else-if="col.type === 'date'">
           {{ formatDate(slotProps.data[col.field]) }}
+        </template>
+        <template #body="slotProps" v-else-if="col.type === 'link'">
+          <a v-if="slotProps.data[col.field]" :href="slotProps.data[col.field]" target="_blank" rel="noopener" class="text-primary-500 hover:underline" @click.stop>Open</a>
+        </template>
+        <template #body="slotProps" v-else-if="col.type === 'bool'">
+          {{ slotProps.data[col.field] ? 'Yes' : '' }}
         </template>
       </Column>
 
@@ -289,7 +314,12 @@ const tableColumns = ref([
   { field: 'status', header: 'Status', type: 'status', sortable: true, filter: true },
   { field: 'priority', header: 'Priority', sortable: true, filter: true },
   { field: 'scheduled_date', header: 'Scheduled Date', type: 'date', sortable: true },
-  { field: 'due_date', header: 'Due Date', type: 'date', sortable: true }
+  { field: 'due_date', header: 'Due Date', type: 'date', sortable: true },
+  { field: 'organization', header: 'Organization', sortable: true, filter: true },
+  { field: 'source', header: 'Source', sortable: true, filter: true },
+  { field: 'location', header: 'Location', sortable: true, filter: true },
+  { field: 'duration_minutes', header: 'Duration (min)', sortable: true },
+  { field: 'created_at', header: 'Added', type: 'date', sortable: true }
 ])
 
 const selectedColumns = ref([])
@@ -298,6 +328,47 @@ const onToggle = (val) => {
   selectedColumns.value = val
 }
 
+
+
+// Date filter (defaults to today) and essentials / all columns toggle, as on Jobs
+const DATE_RANGES = [
+  { label: 'Today', value: 'today' },
+  { label: 'Yesterday', value: 'yesterday' },
+  { label: 'Last 7 days', value: '7d' },
+  { label: 'Last 30 days', value: '30d' },
+  { label: 'All time', value: 'all' }
+]
+const dateRange = ref(sessionStorage.getItem('activities:dateRange') || 'today')
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const dateRangeParams = (range) => {
+  const today = new Date()
+  const daysAgo = (n) => { const d = new Date(today); d.setDate(d.getDate() - n); return isoDay(d) }
+  switch (range) {
+    case 'today': return { date_from: isoDay(today), date_to: isoDay(today) }
+    case 'yesterday': return { date_from: daysAgo(1), date_to: daysAgo(1) }
+    case '7d': return { date_from: daysAgo(6) }
+    case '30d': return { date_from: daysAgo(29) }
+    default: return {}
+  }
+}
+const onDateRangeChange = () => {
+  sessionStorage.setItem('activities:dateRange', dateRange.value)
+  first.value = 0
+  fetchActivities({ page: 1, limit: rows.value })
+}
+
+const ESSENTIAL_FIELDS = ['title', 'organization', 'activity_type', 'status', 'scheduled_date', 'due_date']
+const showAllColumns = ref(localStorage.getItem('activities:showAllColumns') === '1')
+const applyColumnMode = () => {
+  selectedColumns.value = showAllColumns.value
+    ? [...tableColumns.value]
+    : tableColumns.value.filter((c) => ESSENTIAL_FIELDS.includes(c.field))
+}
+const toggleColumnMode = () => {
+  showAllColumns.value = !showAllColumns.value
+  localStorage.setItem('activities:showAllColumns', showAllColumns.value ? '1' : '0')
+  applyColumnMode()
+}
 
 const fetchActivities = async (params = {}) => {
   try {
@@ -314,6 +385,7 @@ const fetchActivities = async (params = {}) => {
     if (filters.value.global?.value) {
       queryParams.search = filters.value.global.value
     }
+    Object.assign(queryParams, dateRangeParams(dateRange.value))
     
     const response = await activitiesAPI.getActivities(queryParams)
     
@@ -456,7 +528,7 @@ watch(() => filters.value.global?.value, (newVal) => {
 }, { debounce: 300 })
 
 onMounted(() => {
-  selectedColumns.value = [...tableColumns.value]
+  applyColumnMode()
   fetchActivities({ page: 1, limit: rows.value })
 })
 </script>

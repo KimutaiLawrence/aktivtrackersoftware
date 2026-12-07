@@ -49,7 +49,26 @@
           </IconField>
 
           <div class="flex gap-2">
+            <Dropdown
+              v-model="dateRange"
+              :options="DATE_RANGES"
+              optionLabel="label"
+              optionValue="value"
+              size="small"
+              class="w-36 !text-xs"
+              @change="onDateRangeChange"
+            />
+            <Button
+              :label="showAllColumns ? 'Show essentials' : 'Show all columns'"
+              :icon="showAllColumns ? 'pi pi-eye-slash' : 'pi pi-table'"
+              size="small"
+              severity="secondary"
+              variant="outlined"
+              class="!text-xs"
+              @click="toggleColumnMode"
+            />
             <MultiSelect 
+              v-if="showAllColumns"
               :modelValue="selectedColumns" 
               :options="tableColumns" 
               optionLabel="header" 
@@ -104,6 +123,12 @@
         </template>
         <template #body="slotProps" v-else-if="col.field === 'file_size'">
           {{ formatFileSize(slotProps.data[col.field]) }}
+        </template>
+        <template #body="slotProps" v-else-if="col.type === 'link'">
+          <a v-if="slotProps.data[col.field]" :href="slotProps.data[col.field]" target="_blank" rel="noopener" class="text-primary-500 hover:underline" @click.stop>Open</a>
+        </template>
+        <template #body="slotProps" v-else-if="col.type === 'bool'">
+          {{ slotProps.data[col.field] ? 'Yes' : '' }}
         </template>
       </Column>
 
@@ -268,7 +293,10 @@ const tableColumns = ref([
   { field: 'file_format', header: 'Format', sortable: true, filter: true },
   { field: 'tags', header: 'Tags', sortable: true, filter: true },
   { field: 'file_size', header: 'Size', sortable: true },
-  { field: 'created_at', header: 'Uploaded', type: 'date', sortable: true }
+  { field: 'created_at', header: 'Uploaded', type: 'date', sortable: true },
+  { field: 'description', header: 'Description', sortable: false },
+  { field: 'mime_type', header: 'File type', sortable: true },
+  { field: 'is_verified', header: 'Verified', type: 'bool', sortable: true }
 ])
 
 const selectedColumns = ref([])
@@ -277,6 +305,47 @@ const onToggle = (val) => {
   selectedColumns.value = val
 }
 
+
+
+// Date filter (defaults to today) and essentials / all columns toggle, as on Jobs
+const DATE_RANGES = [
+  { label: 'Today', value: 'today' },
+  { label: 'Yesterday', value: 'yesterday' },
+  { label: 'Last 7 days', value: '7d' },
+  { label: 'Last 30 days', value: '30d' },
+  { label: 'All time', value: 'all' }
+]
+const dateRange = ref(sessionStorage.getItem('documents:dateRange') || 'today')
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const dateRangeParams = (range) => {
+  const today = new Date()
+  const daysAgo = (n) => { const d = new Date(today); d.setDate(d.getDate() - n); return isoDay(d) }
+  switch (range) {
+    case 'today': return { date_from: isoDay(today), date_to: isoDay(today) }
+    case 'yesterday': return { date_from: daysAgo(1), date_to: daysAgo(1) }
+    case '7d': return { date_from: daysAgo(6) }
+    case '30d': return { date_from: daysAgo(29) }
+    default: return {}
+  }
+}
+const onDateRangeChange = () => {
+  sessionStorage.setItem('documents:dateRange', dateRange.value)
+  first.value = 0
+  fetchDocuments({ page: 1, limit: rows.value })
+}
+
+const ESSENTIAL_FIELDS = ['document_name', 'document_type', 'tags', 'created_at']
+const showAllColumns = ref(localStorage.getItem('documents:showAllColumns') === '1')
+const applyColumnMode = () => {
+  selectedColumns.value = showAllColumns.value
+    ? [...tableColumns.value]
+    : tableColumns.value.filter((c) => ESSENTIAL_FIELDS.includes(c.field))
+}
+const toggleColumnMode = () => {
+  showAllColumns.value = !showAllColumns.value
+  localStorage.setItem('documents:showAllColumns', showAllColumns.value ? '1' : '0')
+  applyColumnMode()
+}
 
 const fetchDocuments = async (params = {}) => {
   try {
@@ -293,6 +362,7 @@ const fetchDocuments = async (params = {}) => {
     if (filters.value.global?.value) {
       queryParams.search = filters.value.global.value
     }
+    Object.assign(queryParams, dateRangeParams(dateRange.value))
     
     const response = await documentsAPI.getDocuments(queryParams)
     
@@ -424,7 +494,7 @@ watch(() => filters.value.global?.value, (newVal) => {
 }, { debounce: 300 })
 
 onMounted(() => {
-  selectedColumns.value = [...tableColumns.value]
+  applyColumnMode()
   fetchDocuments({ page: 1, limit: rows.value })
 })
 </script>
