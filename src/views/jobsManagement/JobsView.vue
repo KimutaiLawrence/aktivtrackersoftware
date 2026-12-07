@@ -45,6 +45,15 @@
           </IconField>
 
           <div class="flex gap-2 items-center">
+            <Dropdown
+              v-model="dateRange"
+              :options="DATE_RANGES"
+              optionLabel="label"
+              optionValue="value"
+              size="small"
+              class="w-36 !text-xs"
+              @change="onDateRangeChange"
+            />
             <Button
               :label="showAllColumns ? 'Show essentials' : 'Show all columns'"
               :icon="showAllColumns ? 'pi pi-eye-slash' : 'pi pi-table'"
@@ -424,6 +433,7 @@ const fetchJobs = async (params = {}) => {
     if (filters.value.global?.value) {
       queryParams.search = filters.value.global.value
     }
+    Object.assign(queryParams, dateRangeParams(dateRange.value))
     
     const response = await jobsAPI.getJobApplications(queryParams)
     
@@ -539,6 +549,33 @@ watch(() => filters.value.global?.value, (newVal) => {
     fetchJobs({ page: 1, limit: rows.value })
   }
 }, { debounce: 300 })
+
+// Date filter: shows today's records by default
+const DATE_RANGES = [
+  { label: 'Today', value: 'today' },
+  { label: 'Yesterday', value: 'yesterday' },
+  { label: 'Last 7 days', value: '7d' },
+  { label: 'Last 30 days', value: '30d' },
+  { label: 'All time', value: 'all' }
+]
+const dateRange = ref(sessionStorage.getItem('JobsView.vue:dateRange') || 'today')
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const dateRangeParams = (range) => {
+  const today = new Date()
+  const daysAgo = (n) => { const d = new Date(today); d.setDate(d.getDate() - n); return isoDay(d) }
+  switch (range) {
+    case 'today': return { date_from: isoDay(today), date_to: isoDay(today) }
+    case 'yesterday': return { date_from: daysAgo(1), date_to: daysAgo(1) }
+    case '7d': return { date_from: daysAgo(6) }
+    case '30d': return { date_from: daysAgo(29) }
+    default: return {}
+  }
+}
+const onDateRangeChange = () => {
+  sessionStorage.setItem('JobsView.vue:dateRange', dateRange.value)
+  first.value = 0
+  fetchJobs({ page: 1, limit: rows.value })
+}
 
 const ESSENTIAL_FIELDS = ['job_title', 'company_name', 'status', 'reply_status', 'applied_date', 'job_url']
 const showAllColumns = ref(localStorage.getItem('jobs:showAllColumns') === '1')

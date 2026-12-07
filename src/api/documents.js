@@ -12,9 +12,13 @@ export const documentsAPI = {
     formData.append('file', file)
 
     // Append additional data if provided
-    Object.keys(data).forEach(key => {
-      if (data[key] !== null && data[key] !== undefined) {
-        formData.append(key, data[key])
+    // The API takes the display name as "title"
+    const fields = { ...data }
+    if (fields.document_name && !fields.title) fields.title = fields.document_name
+    delete fields.document_name
+    Object.keys(fields).forEach(key => {
+      if (fields[key] !== null && fields[key] !== undefined && fields[key] !== '') {
+        formData.append(key, fields[key])
       }
     })
 
@@ -23,6 +27,11 @@ export const documentsAPI = {
         'Content-Type': 'multipart/form-data',
       },
     })
+  },
+
+  // Short-lived signed link to a private file
+  getDownloadUrl(documentId) {
+    return api.get(`/api/v1/documents/${documentId}/download`, { params: { redirect: false } })
   },
 
   // Get document by ID

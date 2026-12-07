@@ -110,7 +110,7 @@
             <Button 
               type="button" 
               icon="pi pi-eye" 
-              @click="slotProps.data.file_url ? window.open(slotProps.data.file_url, '_blank') : router.push({ name: 'view-document', params: { documentId: slotProps.data.id } })" 
+              @click="openDocument(slotProps.data)" 
               severity="secondary" 
               variant="text" 
               size="small"
@@ -222,11 +222,26 @@ const filters = ref({
   global: { value: null, matchMode: FilterMatchMode.CONTAINS }
 })
 
+// Files are private: ask the API for a short-lived signed link, then open it.
+// The tab is opened first (synchronously) so popup blockers allow it.
+const openDocument = async (doc) => {
+  const tab = window.open('', '_blank')
+  try {
+    const { data } = await documentsAPI.getDownloadUrl(doc.id)
+    if (tab) tab.location.href = data.url
+    else window.location.href = data.url
+  } catch (error) {
+    if (tab) tab.close()
+    toast.add({ severity: 'error', summary: 'Error', detail: 'Could not open this document', life: 4000 })
+  }
+}
+
 const tableColumns = ref([
   { field: 'document_name', header: 'Document Name', sortable: true, filter: true },
   { field: 'document_type', header: 'Type', sortable: true, filter: true },
   { field: 'application_type', header: 'Application Type', sortable: true, filter: true },
   { field: 'file_format', header: 'Format', sortable: true, filter: true },
+  { field: 'tags', header: 'Tags', sortable: true, filter: true },
   { field: 'file_size', header: 'Size', sortable: true },
   { field: 'created_at', header: 'Uploaded', type: 'date', sortable: true }
 ])
