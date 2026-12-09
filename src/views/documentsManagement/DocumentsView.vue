@@ -96,8 +96,18 @@
       </template>
 
       <template #empty>
-        <div class="flex items-center justify-center">
-          No data
+        <div class="flex flex-col items-center justify-center gap-2 py-6 text-sm">
+          <span v-if="dateRange !== 'all'">Nothing logged for {{ DATE_RANGES.find(r => r.value === dateRange)?.label.toLowerCase() }}.</span>
+          <span v-else>No data</span>
+          <Button
+            v-if="dateRange !== 'all'"
+            label="Show all time"
+            icon="pi pi-history"
+            size="small"
+            severity="secondary"
+            text
+            @click="dateRange = 'all'; onDateRangeChange()"
+          />
         </div>
       </template>
 
